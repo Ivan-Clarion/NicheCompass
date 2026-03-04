@@ -1,11 +1,11 @@
 import React from 'react';
-import { Header } from '@/components/Header';
-import { Hero } from '@/components/Hero';
-import { TrustedBy } from '@/components/TrustedBy';
-import { HowItWorks } from '@/components/HowItWorks';
-import { Pricing } from '@/components/Pricing';
-import { CTA } from '@/components/CTA';
-import { Footer } from '@/components/Footer';
+import { Header } from '@/components/landingpage/Header';
+import { Hero } from '@/components/landingpage/Hero';
+import { TrustedBy } from '@/components/landingpage/TrustedBy';
+import { HowItWorks } from '@/components/landingpage/HowItWorks';
+import { Pricing } from '@/components/landingpage/Pricing';
+import { CTA } from '@/components/landingpage/CTA';
+import { Footer } from '@/components/landingpage/Footer';
 
 const Index = () => {
   return (
