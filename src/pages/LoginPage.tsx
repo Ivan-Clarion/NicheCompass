@@ -1,24 +1,74 @@
 import { Eye } from "lucide-react";
+import Logo from "../assets/logo/Logo2.png";
+import { useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider } from "firebase/auth";
+import { auth } from "../lib/firebase";
 
 const LoginPage = () => {
+  const navigate = useNavigate();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError("");
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+      navigate("/dashboard");
+    } catch (error) {
+      setError(error.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const provider = new GoogleAuthProvider();
+      await signInWithPopup(auth, provider);
+      navigate("/dashboard");
+    } catch (error) {
+      setError(error.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-[#FDFCF7]">
-      <div className="absolute top-8">
-        <h1 className="text-5xl font-bold">NICHE COMPASS</h1>
+    <div className="flex flex-col items-center justify-center min-h-screen bg-[#FDFCF7] relative overflow-hidden">
+      {/* Decorative squares */}
+      <div className="absolute top-20 right-20 w-16 h-16 bg-[#FF79C6] border-2 border-black rotate-12 -z-10"></div>
+      <div className="absolute bottom-10 left-10 w-16 h-16 bg-[#FFD54F] border-2 border-black -rotate-12 -z-10"></div>
+
+      <div className="mb-8">
+        <img 
+          src={Logo} 
+          alt="NICHE COMPASS" 
+          className="h-32 object-contain"
+        />
       </div>
 
-      <div className="w-full max-w-sm p-8 space-y-6 bg-white border border-black rounded-lg">
-        <div className="text-center">
-          <h2 className="text-2xl font-bold">WELCOME BACK</h2>
-          <p className="text-xs text-gray-500">
+      <div className="w-full max-w-md p-8 bg-white border-4 border-black shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
+        <div className="mb-8 text-center">
+          <h2 className="text-3xl font-black tracking-tight">WELCOME BACK</h2>
+          <p className="text-sm font-bold text-gray-600 mt-2">
             ENTER YOUR CREDENTIALS TO ACCESS YOUR ACCOUNT.
           </p>
         </div>
-        <form className="space-y-4">
+
+        {error && <p className="text-red-500 text-center mb-4">{error}</p>}
+
+        <form className="space-y-6" onSubmit={handleLogin}>
           <div>
             <label
               htmlFor="email"
-              className="text-xs font-bold text-gray-700"
+              className="block text-xs font-black tracking-widest text-black mb-2"
             >
               EMAIL
             </label>
@@ -26,80 +76,88 @@ const LoginPage = () => {
               id="email"
               name="email"
               type="email"
-              autoComplete="email"
               required
-              className="block w-full px-3 py-2 mt-1 placeholder-gray-400 border border-gray-300 rounded-md shadow-sm appearance-none focus:outline-none focus:ring-black focus:border-black sm:text-sm"
+              className="block w-full px-4 py-3 border-2 border-black rounded-none placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-400 font-bold"
               placeholder="your@email.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
             />
           </div>
+
           <div>
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between mb-2">
               <label
                 htmlFor="password"
-                className="text-xs font-bold text-gray-700"
+                className="text-xs font-black tracking-widest text-black"
               >
                 PASSWORD
               </label>
-              <a
-                href="#"
-                className="text-xs font-medium text-black hover:underline"
+              <button
+                type="button"
+                onClick={() => navigate("/reset-password")}
+                className="text-xs font-black tracking-widest text-black underline hover:no-underline"
               >
                 FORGOT PASSWORD?
-              </a>
+              </button>
             </div>
-            <div className="relative mt-1">
+            <div className="relative">
               <input
                 id="password"
                 name="password"
                 type="password"
-                autoComplete="current-password"
                 required
-                className="block w-full px-3 py-2 placeholder-gray-400 border border-gray-300 rounded-md shadow-sm appearance-none focus:outline-none focus:ring-black focus:border-black sm:text-sm"
-                placeholder="**********"
+                className="block w-full px-4 py-3 border-2 border-black rounded-none placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-400 font-bold"
+                placeholder="********"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
               />
-              <div className="absolute inset-y-0 right-0 flex items-center pr-3">
-                <Eye className="w-5 h-5 text-gray-400" />
-              </div>
+              <button type="button" className="absolute inset-y-0 right-0 flex items-center pr-4">
+                <Eye className="w-5 h-5 text-black" />
+              </button>
             </div>
           </div>
-          <div>
-            <button
-              type="submit"
-              className="w-full px-4 py-3 font-bold text-center text-black bg-yellow-400 border border-black rounded-md hover:bg-yellow-500"
-            >
-              LOGIN
-            </button>
-          </div>
-          <div className="relative">
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full py-4 bg-[#FFD54F] border-4 border-black font-black text-xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none transition-all disabled:opacity-50"
+          >
+            {loading ? 'LOGGING IN...' : 'LOGIN'}
+          </button>
+
+          <div className="relative flex items-center justify-center py-2">
             <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-gray-300" />
+              <div className="w-full border-t-2 border-black"></div>
             </div>
-            <div className="relative flex justify-center text-sm">
-              <span className="px-2 text-gray-500 bg-white">OR</span>
-            </div>
+            <span className="relative px-4 bg-white font-black text-lg">OR</span>
           </div>
-          <div>
-            <button
-              type="submit"
-              className="flex items-center justify-center w-full px-4 py-3 font-bold text-center text-black bg-pink-500 border border-black rounded-md hover:bg-pink-600"
-            >
-              <img
-                src="https://developers.google.com/identity/images/g-logo.png"
-                alt="Google"
-                className="w-5 h-5 mr-2"
-              />
-              LOGIN WITH GOOGLE
-            </button>
-          </div>
+
+          <button
+            type="button"
+            disabled={loading}
+            onClick={handleGoogleLogin}
+            className="w-full py-4 bg-[#FF79C6] border-4 border-black font-black text-xl flex items-center justify-center gap-3 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none transition-all disabled:opacity-50"
+          >
+            <img
+              src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg"
+              alt="Google"
+              className="w-6 h-6"
+            />
+            {loading ? 'LOGGING IN...' : 'LOGIN WITH GOOGLE'}
+          </button>
         </form>
-        <div className="text-sm text-center">
-          <p className="text-gray-500">
-            Don't have an account?{" "}
-            <a href="#" className="font-bold text-black underline hover:text-gray-800">
-              SIGN UP
-            </a>
-          </p>
-        </div>
+      </div>
+
+      <div className="mt-8">
+        <p className="font-bold text-lg">
+          Don't have an account?{" "}
+          <button 
+            onClick={() => navigate("/signup")}
+            className="font-black underline decoration-2"
+          >
+            SIGN UP
+          </button>
+        </p>
       </div>
     </div>
   );
