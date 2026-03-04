@@ -11,6 +11,9 @@ import DashboardPage from "./pages/DashboardPage";
 import PrivateRoute from "./components/PrivateRoute";
 import SettingsPage from "./pages/SettingsPage";
 import SavedReportsPage from "./pages/SavedReportsPage";
+import CompetitorComparisonPage from "./pages/CompetitorComparisonPage";
+import CompetitorAnalysisPage from "./pages/CompetitorAnalysisPage";
+import SimilarBusinessesPage from "./pages/SimilarBusinessesPage";
 
 const queryClient = new QueryClient();
 
@@ -46,6 +49,30 @@ const App = () => (
             element={
               <PrivateRoute>
                 <SavedReportsPage />
+              </PrivateRoute>
+            }
+          />
+          <Route 
+            path="/competitor-comparison" 
+            element={
+              <PrivateRoute>
+                <CompetitorComparisonPage />
+              </PrivateRoute>
+            }
+          />
+          <Route 
+            path="/competitor-analysis" 
+            element={
+              <PrivateRoute>
+                <CompetitorAnalysisPage />
+              </PrivateRoute>
+            }
+          />
+          <Route 
+            path="/similar-businesses" 
+            element={
+              <PrivateRoute>
+                <SimilarBusinessesPage />
               </PrivateRoute>
             }
           />
