@@ -1,6 +1,9 @@
 import { Search, MapPin, Wand2 } from "lucide-react";
+import { useState } from 'react';
 
 const StartNewAnalysis = () => {
+  const [outputType, setOutputType] = useState('Traditional Business');
+
   return (
     <div className="bg-white/50 backdrop-blur-sm border border-gray-200/50 rounded-lg p-6 md:p-8 shadow-lg w-full mb-12">
       <h2 className="text-2xl font-bold mb-6">Start a New Analysis</h2>
@@ -20,11 +23,50 @@ const StartNewAnalysis = () => {
           </div>
         </div>
       </div>
+      <div className="mb-6">
+        <label htmlFor="business-description" className="block text-sm font-bold text-gray-700 mb-2">
+          Business Description <span className="text-gray-500 font-normal">(Optional)</span>
+        </label>
+        <textarea
+          id="business-description"
+          placeholder="e.g., A mobile dog grooming service that uses eco-friendly products."
+          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-yellow-400 focus:border-yellow-400"
+          rows={3}
+        ></textarea>
+      </div>
       <div className="mb-8">
         <label className="block text-sm font-bold text-gray-700 mb-2">Output Type</label>
         <div className="flex flex-col sm:flex-row gap-4">
-          <button className="px-6 py-3 sm:py-2 bg-gray-200 text-gray-800 font-bold rounded-full">Traditional Business</button>
-          <button className="px-6 py-3 sm:py-2 bg-gray-100 text-gray-500 font-bold rounded-full">Tech Startup</button>
+        <button
+            onClick={() => setOutputType('Traditional Business')}
+            className={`px-6 py-3 sm:py-2 font-bold rounded-full transition-colors ${
+              outputType === 'Traditional Business'
+                ? 'bg-gray-800 text-white'
+                : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+            }`}
+          >
+            Traditional Business
+          </button>
+          <button
+            onClick={() => setOutputType('Tech Startup')}
+            className={`px-6 py-3 sm:py-2 font-bold rounded-full transition-colors ${
+              outputType === 'Tech Startup'
+                ? 'bg-gray-800 text-white'
+                : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+            }`}
+          >
+            Tech Startup
+          </button>
+          <button
+            onClick={() => setOutputType('Both')}
+            className={`px-6 py-3 sm:py-2 font-bold rounded-full transition-colors ${
+              outputType === 'Both'
+                ? 'bg-gray-800 text-white'
+                : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+            }`}
+          >
+            Both
+          </button>
         </div>
       </div>
       <button className="w-full md:w-auto bg-yellow-400 hover:bg-yellow-500 text-black font-bold px-8 py-4 rounded-lg flex items-center justify-center gap-2 transition-colors">
