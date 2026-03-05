@@ -14,6 +14,8 @@ import SavedReportsPage from "./pages/SavedReportsPage";
 import CompetitorComparisonPage from "./pages/CompetitorComparisonPage";
 import CompetitorAnalysisPage from "./pages/CompetitorAnalysisPage";
 import SimilarBusinessesPage from "./pages/SimilarBusinessesPage";
+import GeneratingReportPage from "./pages/GeneratingReportPage";
+import ReportDetailsPage from "./pages/ReportDetailsPage";
 
 const queryClient = new QueryClient();
 
@@ -53,7 +55,7 @@ const App = () => (
             }
           />
           <Route 
-            path="/competitor-comparison" 
+            path="/competitor-comparison/:reportId" 
             element={
               <PrivateRoute>
                 <CompetitorComparisonPage />
@@ -69,10 +71,26 @@ const App = () => (
             }
           />
           <Route 
-            path="/similar-businesses" 
+            path="/similar-businesses/:reportId" 
             element={
               <PrivateRoute>
                 <SimilarBusinessesPage />
+              </PrivateRoute>
+            }
+          />
+          <Route 
+            path="/generating-report" 
+            element={
+              <PrivateRoute>
+                <GeneratingReportPage />
+              </PrivateRoute>
+            }
+          />
+          <Route 
+            path="/report/:reportId" 
+            element={
+              <PrivateRoute>
+                <ReportDetailsPage />
               </PrivateRoute>
             }
           />
