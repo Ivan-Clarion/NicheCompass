@@ -2,209 +2,321 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase';
-import { ChevronLeft, FileText, Bot, TrendingUp, Users, DollarSign, ChevronDown, ChevronUp, ArrowRight } from 'lucide-react';
-
-// Dummy persona data - can be expanded or fetched
-const personas = [
-  { name: 'Mark, 32', role: 'Dog Owner', pets: '2 pets' },
-  { name: 'Sarah, 28', role: 'Cat Owner', pets: '1 pet' },
-  { name: 'Javy, 35', role: 'Golden Retriever Owner', pets: '1 pet' },
-  { name: 'Lena, 41', role: 'Multi-pet household', pets: '3+ pets' },
-  { name: 'Carlos, 25', role: 'New Pet Parent', pets: '1 pet' },
-];
-
-const LetterAvatar = ({ name, index }) => {
-    const colors = ['bg-blue-300', 'bg-green-300', 'bg-yellow-300', 'bg-purple-300', 'bg-pink-300'];
-    const color = colors[index % colors.length];
-    const letter = name ? name[0].toUpperCase() : '?';
-
-    return (
-        <div className={`w-12 h-12 rounded-full flex items-center justify-center font-bold text-gray-700 text-xl ${color}`}>
-            {letter}
-        </div>
-    );
-}
-
-const ReportSkeleton = () => (
-    <div className="bg-gray-50 min-h-screen font-sans">
-         <header className="bg-white shadow-sm p-4 flex items-center justify-between sticky top-0 z-20">
-            <div className="h-8 w-8 bg-gray-200 rounded-full"></div>
-            <div className="flex flex-col items-center">
-                <div className="h-6 w-40 bg-gray-200 rounded-md mb-1"></div>
-                <div className="h-4 w-32 bg-gray-200 rounded-md"></div>
-            </div>
-            <div className="h-10 w-44 bg-gray-200 rounded-full"></div>
-        </header>
-        <main className="p-4 md:p-8 animate-pulse">
-            <div className="max-w-5xl mx-auto">
-                <div className="bg-gray-200 rounded-2xl h-48 mb-8"></div>
-                <div className="mb-8">
-                    <div className="h-8 w-64 bg-gray-200 rounded-md mb-4"></div>
-                    <div className="grid md:grid-cols-3 gap-6">
-                        <div className="bg-gray-200 rounded-2xl h-40"></div>
-                        <div className="bg-gray-200 rounded-2xl h-40"></div>
-                        <div className="bg-gray-200 rounded-2xl h-40"></div>
-                    </div>
-                </div>
-                <div className="grid md:grid-cols-2 gap-8">
-                    <div>
-                        <div className="h-8 w-56 bg-gray-200 rounded-md mb-4"></div>
-                        <div className="bg-gray-200 rounded-2xl h-32 mb-6"></div>
-                        <div className="bg-gray-200 rounded-2xl h-32"></div>
-                    </div>
-                    <div>
-                        <div className="h-8 w-64 bg-gray-200 rounded-md mb-4"></div>
-                        <div className="bg-gray-200 rounded-xl h-20 mb-4"></div>
-                        <div className="bg-gray-200 rounded-xl h-20 mb-4"></div>
-                        <div className="bg-gray-200 rounded-xl h-20"></div>
-                    </div>
-                </div>
-            </div>
-        </main>
-    </div>
-);
+import { ChevronLeft, FileDown, Star, Sparkles, Zap, CheckCircle, XCircle } from 'lucide-react';
+import { Button } from '../components/ui/button';
+import jsPDF from 'jspdf';
+import 'jspdf-autotable';
+import Logo1 from '../assets/logo/logo1.png';
+import Logo2 from '../assets/logo/Logo2.png';
 
 const ReportDetailsPage = () => {
-  const { reportId } = useParams();
-  const navigate = useNavigate();
-  const [report, setReport] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [isPainPointsExpanded, setIsPainPointsExpanded] = useState(false);
+    const { reportId } = useParams();
+    const navigate = useNavigate();
+    const [report, setReport] = useState<any>(null);
+    const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const fetchReport = async () => {
-      try {
-        if (!reportId) {
-          throw new Error('Report ID not found');
-        }
-        const reportRef = doc(db, 'reports', reportId);
-        const reportSnap = await getDoc(reportRef);
+    useEffect(() => {
+        const fetchReport = async () => {
+            if (!reportId) return;
+            try {
+                const reportRef = doc(db, 'reports', reportId);
+                const reportSnap = await getDoc(reportRef);
+                if (reportSnap.exists()) {
+                    setReport(reportSnap.data());
+                } else {
+                    console.log('No such document!');
+                }
+            } catch (error) {
+                console.error('Error fetching report:', error);
+            } finally {
+                setLoading(false);
+            }
+        };
 
-        if (reportSnap.exists()) {
-          setTimeout(() => {
-            setReport(reportSnap.data());
-            setLoading(false);
-          }, 1500);
-        } else {
-          setError('Report not found');
-          setLoading(false);
-        }
-      } catch (err) {
-        setError('Failed to fetch report');
-        console.error(err);
-        setLoading(false);
-      }
+        fetchReport();
+    }, [reportId]);
+
+    const handleDownloadPDF = async () => {
+        if (!report) return;
+
+        const loadImage = (src) => new Promise((resolve, reject) => {
+            const img = new Image();
+            img.src = src;
+            img.onload = () => resolve(img);
+            img.onerror = reject;
+        });
+
+        const logo1 = await loadImage(Logo1);
+        const logo2 = await loadImage(Logo2);
+
+        const doc = new jsPDF();
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const pageHeight = doc.internal.pageSize.getHeight();
+        const margin = 20;
+        let yPosition = margin;
+
+        const addHeader = () => {
+            const logoWidth = 30;
+            const logoHeight = 15;
+            doc.addImage(logo1, 'PNG', pageWidth - margin - logoWidth, margin / 2, logoWidth, logoHeight);
+        };
+
+        const checkPageBreak = (neededHeight) => {
+            if (yPosition + neededHeight > pageHeight - margin) {
+                doc.addPage();
+                yPosition = margin;
+                addHeader();
+            }
+        };
+
+        // Add header to the first page
+        addHeader();
+
+        // Add logo2 above the title
+        const logo2Width = 60;
+        const logo2Height = 30;
+        doc.addImage(logo2, 'PNG', (pageWidth - logo2Width) / 2, yPosition, logo2Width, logo2Height);
+        yPosition += logo2Height + 10;
+
+        // Title
+        doc.setFontSize(22);
+        doc.setFont('helvetica', 'bold');
+        doc.text(report.businessIdea.name, pageWidth / 2, yPosition, { align: 'center' });
+        yPosition += 8;
+
+        // Subtitle
+        doc.setFontSize(12);
+        doc.setFont('helvetica', 'normal');
+        doc.text('--- Generated by AI ---', pageWidth / 2, yPosition, { align: 'center' });
+        yPosition += 15;
+
+        const addSection = (title, content, isList = false) => {
+            const titleHeight = 10;
+            checkPageBreak(titleHeight + 10);
+
+            doc.setFontSize(16);
+            doc.setFont('helvetica', 'bold');
+            doc.text(title, margin, yPosition);
+            yPosition += titleHeight;
+            
+            doc.setFontSize(12);
+            doc.setFont('helvetica', 'normal');
+            doc.setLineHeightFactor(1.5);
+
+            if (isList) {
+                const listItems = content.split('\n');
+                listItems.forEach(item => {
+                    const itemLines = doc.splitTextToSize(item, pageWidth - 2 * margin);
+                    checkPageBreak(doc.getTextDimensions(itemLines).h);
+                    doc.text(itemLines, margin, yPosition);
+                    yPosition += doc.getTextDimensions(itemLines).h + 2;
+                });
+            } else {
+                const textLines = doc.splitTextToSize(content, pageWidth - 2 * margin);
+                checkPageBreak(doc.getTextDimensions(textLines).h);
+                doc.text(textLines, margin, yPosition);
+                yPosition += doc.getTextDimensions(textLines).h + 5;
+            }
+            yPosition += 5;
+        };
+
+        addSection('Business Idea', report.businessIdea.description);
+        addSection('Target Niche', report.targetNiche);
+        
+        // SWOT Analysis
+        checkPageBreak(30);
+        doc.setFontSize(16);
+        doc.setFont('helvetica', 'bold');
+        doc.text('SWOT Analysis', margin, yPosition);
+        yPosition += 10;
+        const swotData = [
+            ['Strengths', report.swotAnalysis.strengths.join('\n')],
+            ['Weaknesses', report.swotAnalysis.weaknesses.join('\n')],
+            ['Opportunities', report.swotAnalysis.opportunities.join('\n')],
+            ['Threats', report.swotAnalysis.threats.join('\n')]
+        ];
+        (doc as any).autoTable({ startY: yPosition, head: [['Category', 'Points']], body: swotData, theme: 'grid' });
+        yPosition = (doc as any).autoTable.previous.finalY + 10;
+
+        // Competitor Analysis
+        checkPageBreak(30);
+        doc.setFontSize(16);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Competitor Analysis', margin, yPosition);
+        yPosition += 10;
+        const competitorData = report.competitorAnalysis.map(c => [c.name, c.strengths.join('\n'), c.weakness.join('\n')]);
+        (doc as any).autoTable({ startY: yPosition, head: [['Competitor', 'Strengths', 'Weaknesses']], body: competitorData, theme: 'grid' });
+        yPosition = (doc as any).autoTable.previous.finalY + 10;
+
+        addSection('Marketing Suggestions', report.marketingSuggestions.join('\n'), true);
+        addSection('Potential Roadblocks', report.potentialRoadblocks.join('\n'), true);
+
+        doc.save(`${report.businessIdea.name.replace(/ /g, "_")}_report.pdf`);
     };
 
-    fetchReport();
-  }, [reportId]);
-
-  if (loading) {
-    return <ReportSkeleton />;
-  }
-
-  if (error) {
-    return <div className="flex items-center justify-center h-screen text-red-500">{error}</div>;
-  }
-  
-  const displayedPainPoints = isPainPointsExpanded ? report.userPainPoints : report.userPainPoints.slice(0, 3);
-
-  return (
-    <div className="bg-gray-50 min-h-screen font-sans">
-      <header className="bg-white shadow-sm p-4 flex items-center justify-between sticky top-0 z-20">
-         <button onClick={() => navigate('/dashboard')} className="p-2 rounded-full hover:bg-gray-100">
-          <ChevronLeft size={24} className="text-gray-600" />
-        </button>
-        <div className="text-center">
-            <h1 className="text-lg font-bold text-gray-800">Market Gap Report</h1>
-            <p className="text-sm text-gray-500">{report.targetNiche} in {report.targetLocation}</p>
+    const ReportSkeleton = () => (
+        <div className="bg-gray-50 min-h-screen font-sans">
+             <header className="bg-white shadow-sm p-4 flex items-center justify-between sticky top-0 z-20">
+                <div className="h-8 w-8 bg-gray-200 rounded-full"></div>
+                <div className="flex flex-col items-center">
+                    <div className="h-6 w-40 bg-gray-200 rounded-md mb-1"></div>
+                    <div className="h-4 w-32 bg-gray-200 rounded-md"></div>
+                </div>
+                <div className="h-10 w-44 bg-gray-200 rounded-full"></div>
+            </header>
+            <main className="p-4 md:p-8 animate-pulse">
+                <div className="max-w-5xl mx-auto">
+                    <div className="bg-gray-200 rounded-2xl h-48 mb-8"></div>
+                    <div className="mb-8">
+                        <div className="h-8 w-64 bg-gray-200 rounded-md mb-4"></div>
+                        <div className="grid md:grid-cols-3 gap-6">
+                            <div className="bg-gray-200 rounded-lg h-32"></div>
+                            <div className="bg-gray-200 rounded-lg h-32"></div>
+                            <div className="bg-gray-200 rounded-lg h-32"></div>
+                        </div>
+                    </div>
+                    <div className="bg-gray-200 rounded-2xl h-96"></div>
+                </div>
+            </main>
         </div>
-        <button className="bg-pink-500 text-white font-bold px-4 py-2 rounded-full hover:bg-pink-600 transition-colors flex items-center gap-2">
-            <FileText size={16} />
-            Export PDF Blueprint
-        </button>
-      </header>
+    );
 
-      <main className="p-4 md:p-8">
-        {report && (
-            <div className="max-w-5xl mx-auto">
-                
-                <div className="bg-purple-50 border-2 border-purple-200 rounded-2xl p-8 mb-8 shadow-lg text-center relative overflow-hidden">
-                    <div className="absolute -top-2 -right-2 bg-purple-200 text-purple-800 text-xs font-bold px-3 py-1 rounded-bl-lg">PROPOSED BUSINESS IDEA</div>
-                    <div className="absolute top-4 left-4 bg-purple-100 text-purple-700 text-sm font-semibold px-3 py-1 rounded-full flex items-center gap-2"><Bot size={16} /> AI Confidence: 94%</div>
-                    <div className="absolute top-1/2 -translate-y-1/2 right-8 bg-purple-500/10 text-purple-600 p-4 rounded-full"><Users size={32} /></div>
-                    <h2 className="text-4xl font-bold text-gray-800 mb-3 mt-8">{report.businessIdea.name}</h2>
-                    <p className="text-gray-600 max-w-2xl mx-auto">{report.businessIdea.description}</p>
+    if (loading) {
+        return <ReportSkeleton />;
+    }
+
+    if (!report) {
+        return <div>Report not found.</div>;
+    }
+
+    const getRating = (score) => {
+        if (score > 8) return { text: 'Excellent', color: 'text-green-500' };
+        if (score > 6) return { text: 'Promising', color: 'text-yellow-500' };
+        if (score > 4) return { text: 'Average', color: 'text-orange-500' };
+        return { text: 'Needs Work', color: 'text-red-500' };
+    };
+
+    const rating = getRating(report.businessIdea.score);
+
+    const SWOTCard = ({ title, items, color }) => (
+        <div className={`bg-${color}-50 border-l-4 border-${color}-500 rounded-r-lg p-4 shadow-sm`}>
+            <h3 className={`text-lg font-bold text-${color}-800`}>{title}</h3>
+            <ul className="mt-2 space-y-1 text-sm text-gray-700">
+                {items.map((item, index) => <li key={index}>{item}</li>)}
+            </ul>
+        </div>
+    );
+
+    const competitorBg = (index) => [
+        'bg-purple-50 border-purple-500 text-purple-800',
+        'bg-indigo-50 border-indigo-500 text-indigo-800',
+        'bg-blue-50 border-blue-500 text-blue-800',
+    ][index % 3];
+    
+
+    return (
+        <div className="bg-gray-50 min-h-screen font-sans">
+            <header className="bg-white shadow-sm p-4 flex items-center justify-between sticky top-0 z-20">
+                <Button variant="ghost" size="icon" onClick={() => navigate('/')}>
+                    <ChevronLeft size={24} />
+                </Button>
+                <div className="text-center">
+                    <h1 className="text-xl font-bold text-gray-800">{report.businessIdea.name}</h1>
+                    <p className="text-sm text-gray-500">Market Analysis Report</p>
                 </div>
+                <Button onClick={handleDownloadPDF} className="bg-pink-500 hover:bg-pink-600 text-white font-bold">
+                    <FileDown size={16} className="mr-2"/>
+                    Download PDF
+                </Button>
+            </header>
 
-                <div className="mb-8">
-                    <h3 className="text-2xl font-bold text-gray-800 mb-4 flex items-center gap-2"><TrendingUp className="text-green-500"/> Validated Local Pain Points</h3>
-                    <div className="grid md:grid-cols-3 gap-6">
-                        {displayedPainPoints.map((item: any, index: number) => (
-                           <div key={index} className="bg-green-100/60 border-2 border-green-200/80 rounded-2xl p-5 shadow-md flex flex-col">
-                               <div className="flex items-center mb-3">
-                                   <LetterAvatar name={personas[index % personas.length].name} index={index} />
-                                   <div className="ml-4">
-                                       <p className="font-bold text-green-900">{personas[index % personas.length].name}</p>
-                                       <p className="text-sm text-green-700">{personas[index % personas.length].role} • {personas[index % personas.length].pets}</p>
-                                   </div>
-                               </div>
-                               <p className="text-green-800 bg-white/50 p-4 rounded-lg flex-grow">"{item.painPoint}"</p>
-                           </div>
-                        ))}
-                    </div>
-                    {report.userPainPoints.length > 3 && (
-                        <div className="text-center mt-6">
-                            <button onClick={() => setIsPainPointsExpanded(!isPainPointsExpanded)} className="bg-white border-2 border-gray-200 px-6 py-3 rounded-full font-bold text-gray-700 hover:bg-gray-100 flex items-center gap-2 mx-auto">
-                                {isPainPointsExpanded ? 'View Less' : 'View All Pain Points'}
-                                {isPainPointsExpanded ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
-                            </button>
+            <main className="p-4 md:p-8">
+                <div className="max-w-5xl mx-auto">
+                    {/* Business Idea Score */}
+                    <div className="bg-white rounded-2xl shadow-lg p-8 mb-8 flex items-center justify-between">
+                        <div>
+                            <p className="text-sm text-gray-500">Business Idea</p>
+                            <h2 className="text-4xl font-bold text-gray-800 mt-1">{report.businessIdea.name}</h2>
+                            <p className="text-gray-600 mt-2 max-w-2xl">{report.businessIdea.description}</p>
+                            <div className="mt-4 flex items-center">
+                                <p className="text-sm text-gray-500 mr-2">Target Niche:</p>
+                                <span className="bg-gray-100 text-gray-800 text-sm font-semibold px-3 py-1 rounded-full">{report.targetNiche}</span>
+                            </div>
                         </div>
-                    )}
-                </div>
+                        <div className="text-center ml-10 flex-shrink-0">
+                            <p className={`text-7xl font-bold ${rating.color}`}>{report.businessIdea.score}/10</p>
+                            <p className={`text-lg font-semibold ${rating.color}`}>{rating.text}</p>
+                            <div className="flex justify-center mt-1">
+                                {[...Array(10)].map((_, i) => <Star key={i} size={24} className={i < report.businessIdea.score ? rating.color : 'text-gray-300'} fill={i < report.businessIdea.score ? 'currentColor' : 'none'} />)}
+                            </div>
+                        </div>
+                    </div>
 
-                <div className="grid md:grid-cols-2 gap-8">
-                    <div>
-                        <h3 className="text-2xl font-bold text-gray-800 mb-4 flex items-center gap-2"><Users className="text-yellow-500"/> A Local Market Gaps</h3>
+                    {/* SWOT Analysis */}
+                     <div className="mb-8">
+                        <h2 className="text-3xl font-bold text-gray-800 mb-4">SWOT Analysis</h2>
+                        <div className="grid md:grid-cols-2 gap-6">
+                            <SWOTCard title="Strengths" items={report.swotAnalysis.strengths} color="green" />
+                            <SWOTCard title="Weaknesses" items={report.swotAnalysis.weaknesses} color="red" />
+                            <SWOTCard title="Opportunities" items={report.swotAnalysis.opportunities} color="blue" />
+                            <SWOTCard title="Threats" items={report.swotAnalysis.threats} color="yellow" />
+                        </div>
+                    </div>
+
+
+                    {/* Competitor Analysis */}
+                    <div className="mb-8">
+                        <h2 className="text-3xl font-bold text-gray-800 mb-4">Competitor Landscape</h2>
                         <div className="space-y-6">
-                            {report.competitorAnalysis.map((item: any, index: number) => (
-                                <div key={index} className="bg-yellow-100/60 border-2 border-yellow-200/80 rounded-2xl p-5 shadow-md">
-                                    <h4 className="font-bold text-yellow-900 text-lg mb-2">{item.name}</h4>
-                                    <p className="text-yellow-800"><strong className="text-yellow-900">Weakness:</strong> {item.weakness}</p>
-                                </div>
-                            ))}
-                        </div>
-                        <div className="flex items-center gap-4 mt-6">
-                            <button onClick={() => navigate(`/similar-businesses/${reportId}`)} className="bg-yellow-500 text-white font-bold px-4 py-3 rounded-full hover:bg-yellow-600 flex items-center gap-2">
-                                View Similar Businesses <ArrowRight size={20} />
-                            </button>
-                            <button onClick={() => navigate(`/competitor-comparison/${reportId}`)} className="bg-gray-800 text-white font-bold px-4 py-3 rounded-full hover:bg-black flex items-center gap-2">
-                                Competitor Analysis
-                            </button>
-                        </div>
-                    </div>
-
-                    <div>
-                        <h3 className="text-2xl font-bold text-gray-800 mb-4 flex items-center gap-2"><DollarSign className="text-blue-500"/> Recommended Action Plan</h3>
-                        <div className="space-y-4">
-                            {report.recommendedActionPlan.map((item: any, index: number) => (
-                                <div key={index} className="bg-blue-100/60 border-2 border-blue-200/80 rounded-xl p-4 flex items-center gap-4 shadow-md">
-                                    <div className="bg-white p-3 rounded-full text-blue-600"><FileText size={20}/></div>
-                                    <div>
-                                        <h4 className="font-bold text-blue-900">{item.step}</h4>
-                                        <p className="text-sm text-blue-700">{item.details}</p>
+                            {report.competitorAnalysis.map((competitor, index) => (
+                                <div key={index} className={`p-4 rounded-lg shadow-sm ${competitorBg(index)}`}>
+                                    <h3 className="font-bold text-lg">{competitor.name}</h3>
+                                    <div className="grid grid-cols-2 gap-4 mt-2 text-sm">
+                                        <div>
+                                            <p className="font-semibold">Strengths:</p>
+                                            <ul className="list-disc list-inside">
+                                                {competitor.strengths.map((s, i) => <li key={i}>{s}</li>)}
+                                            </ul>
+                                        </div>
+                                        <div>
+                                            <p className="font-semibold">Weaknesses:</p>
+                                            <ul className="list-disc list-inside">
+                                                {competitor.weakness.map((w, i) => <li key={i}>{w}</li>)}
+                                            </ul>
+                                        </div>
                                     </div>
                                 </div>
                             ))}
+                             <Button onClick={() => navigate(`/report/${reportId}/competitor-comparison`)} className="bg-white hover:bg-gray-100 text-gray-800 font-bold w-full mt-4 shadow-sm border">
+                                <Zap size={16} className="mr-2"/>
+                                Run AI-Powered Competitor Feature Comparison
+                            </Button>
                         </div>
                     </div>
+
+                    {/* Marketing & Roadblocks */}
+                     <div className="grid md:grid-cols-2 gap-8 mb-8">
+                        <div className="bg-white rounded-2xl shadow-lg p-6">
+                            <h3 className="text-2xl font-bold text-gray-800 mb-4 flex items-center"><Sparkles className="text-pink-500 mr-2"/>Marketing Suggestions</h3>
+                            <ul className="space-y-2 text-gray-700">
+                                {report.marketingSuggestions.map((s, i) => <li key={i} className="flex items-start"><CheckCircle className="text-green-500 mr-2 mt-1 flex-shrink-0" size={16}/><span>{s}</span></li>)}
+                            </ul>
+                        </div>
+                        <div className="bg-white rounded-2xl shadow-lg p-6">
+                             <h3 className="text-2xl font-bold text-gray-800 mb-4 flex items-center"><XCircle className="text-red-500 mr-2"/>Potential Roadblocks</h3>
+                             <ul className="space-y-2 text-gray-700">
+                                {report.potentialRoadblocks.map((r, i) => <li key={i} className="flex items-start"><XCircle className="text-red-500 mr-2 mt-1 flex-shrink-0" size={16}/><span>{r}</span></li>)}
+                            </ul>
+                        </div>
+                    </div>
+                     <Button onClick={() => navigate(`/report/${reportId}/similar-businesses`)} className="bg-white hover:bg-gray-100 text-gray-800 font-bold w-full mt-4 shadow-sm border">
+                        <Sparkles size={16} className="mr-2"/>
+                        Explore Similar Businesses
+                    </Button>
                 </div>
-            </div>
-        )}
-      </main>
-    </div>
-  );
+            </main>
+        </div>
+    );
 };
 
 export default ReportDetailsPage;
