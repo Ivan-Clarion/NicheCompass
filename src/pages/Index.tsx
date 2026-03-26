@@ -6,6 +6,7 @@ import { HowItWorks } from '@/components/landingpage/HowItWorks';
 import { Pricing } from '@/components/landingpage/Pricing';
 import { CTA } from '@/components/landingpage/CTA';
 import { Footer } from '@/components/landingpage/Footer';
+import ScrollAnimationWrapper from '@/components/landingpage/ScrollAnimationWrapper';
 
 const Index = () => {
   return (
@@ -21,10 +22,18 @@ const Index = () => {
         
         <main>
           <Hero />
-          <TrustedBy />
-          <HowItWorks />
-          <Pricing />
-          <CTA />
+          <ScrollAnimationWrapper>
+            <TrustedBy />
+          </ScrollAnimationWrapper>
+          <ScrollAnimationWrapper>
+            <HowItWorks />
+          </ScrollAnimationWrapper>
+          <ScrollAnimationWrapper>
+            <Pricing />
+          </ScrollAnimationWrapper>
+          <ScrollAnimationWrapper>
+            <CTA />
+          </ScrollAnimationWrapper>
         </main>
         
         <Footer />

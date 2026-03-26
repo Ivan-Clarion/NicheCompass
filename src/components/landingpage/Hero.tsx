@@ -1,6 +1,71 @@
 import React, { useState } from 'react';
 import { model } from '../../lib/gemini';
-import { X } from 'lucide-react';
+import { X, TrendingUp, Zap, AlertTriangle, Lock } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+
+const UnlockedAnalysis: React.FC<{ rawText: string; color: string; icon: React.ReactNode }> = ({ rawText, color, icon }) => {
+  const cleanedText = rawText.trim().replace(/^[#*\s-]+/gm, '');
+  const parts = cleanedText.split(/:(.*)/s);
+
+  let title: string | null = null;
+  let description: string;
+
+  if (parts.length > 1 && parts[0].length < 100) {
+    title = parts[0].replace(/\*\*/g, '').trim();
+    description = parts[1] || '';
+  } else {
+    description = cleanedText;
+    const titleMatch = description.match(/\*\*(.*?)\*\*/);
+    if (titleMatch) {
+      title = titleMatch[1];
+      description = description.replace(`**${title}**`, '');
+    }
+  }
+
+  const listItems = description.trim().split('*').filter(Boolean).map(item => item.trim());
+
+  return (
+    <div className={`${color} p-6 rounded-xl border-2 border-black/10 shadow-lg backdrop-blur-md max-sm:p-4`}>
+      <div className="flex items-center mb-4">
+        {icon}
+        {title && <h3 className="text-2xl font-bold text-black/80 ml-3 max-sm:text-xl">{title}</h3>}
+      </div>
+      <ul className="space-y-3">
+        {listItems.map((item, i) => {
+          const itemParts = item.split(/(\*\*.*?\*\*)/g).filter(Boolean);
+          return (
+            <li key={i} className="flex items-start">
+              <span className="font-bold text-lg mr-2 text-black/50">-</span>
+              <p className="text-gray-800 leading-relaxed">
+                {itemParts.map((part, j) => 
+                  part.startsWith('**') && part.endsWith('**') 
+                  ? <strong key={j}>{part.slice(2, -2)}</strong> 
+                  : part
+                )}
+              </p>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+};
+
+const LockedFeature: React.FC = () => (
+  <div className="relative text-center bg-gray-400/30 p-8 rounded-xl border-2 border-dashed border-black/20 backdrop-blur-sm max-sm:p-6">
+    <div className="absolute inset-0 flex items-center justify-center">
+        <Lock size={48} className="text-black/30 max-sm:size-10" />
+    </div>
+    <div className="blur-[3px]">
+      <h3 className="text-2xl font-bold text-black/40 mb-3 max-sm:text-xl">Unlock In-Depth Analysis</h3>
+      <ul className="space-y-2 text-left text-black/40 max-sm:text-sm">
+        <li>- Competitor breakdown and analysis</li>
+        <li>- Actionable marketing strategies</li>
+        <li>- Monetization opportunities</li>
+      </ul>
+    </div>
+  </div>
+);
 
 export const Hero: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -13,7 +78,7 @@ export const Hero: React.FC = () => {
       setLoading(true);
       setAnalysisResult('');
       try {
-        const prompt = `Analyze the business or niche: "${searchQuery}". Provide a detailed analysis covering the following topics: Market Saturation, Potential for Innovation, and Key Challenges. For each topic, start with a title in Markdown bold (e.g., **Market Saturation**), followed by the analysis for that topic. Use '***' to separate each main topic.`;
+        const prompt = `Analyze the business or niche: "${searchQuery}". Provide a detailed analysis for the following topics: Market Saturation, Potential for Innovation, and Key Challenges. For each topic, start with a short, bolded title (e.g., **Highly Saturated**), followed by a colon. Then, provide a series of bullet points for the analysis, with each bullet point starting with a '*'. Use bold formatting for any sub-headings inside the bullet points. Separate each main topic with '***'. Do not use any markdown characters like '#'.`;
         const result = await model.generateContent(prompt);
         const response = await result.response;
         const text = response.text();
@@ -38,6 +103,12 @@ export const Hero: React.FC = () => {
   const closeModal = () => {
     setIsModalOpen(false);
   };
+
+  const topicDetails = [
+    { color: 'bg-yellow-200/50', icon: <TrendingUp size={28} className="text-yellow-600" /> },
+    { color: 'bg-cyan-200/50', icon: <Zap size={28} className="text-cyan-600" /> },
+    { color: 'bg-pink-200/50', icon: <AlertTriangle size={28} className="text-pink-600" /> },
+  ];
 
   return (
     <section className="flex flex-col items-center pt-20 pb-[60px] px-5 max-sm:pt-10">
@@ -109,30 +180,51 @@ export const Hero: React.FC = () => {
         </p>
       </div>
 
-      {isModalOpen && (
-        <div className="fixed inset-0 bg-black bg-opacity-30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white/80 rounded-2xl shadow-lg max-w-4xl w-full p-8 border-4 border-black relative backdrop-filter backdrop-blur-lg">
-            <button onClick={closeModal} className="absolute top-6 right-6 text-black z-10"><X size={28} /></button>
-            <h2 className="text-4xl font-black mb-8 text-center">Analysis Results</h2>
-            <div className="max-h-[65vh] overflow-y-auto pr-4 space-y-6">
-              {analysisResult.split('***').map((part, index) => {
-                const titleMatch = part.match(/\*\*(.*?)\*\*/);
-                const title = titleMatch ? titleMatch[1] : null;
-                const description = title ? part.replace(`**${title}**`, '') : part;
-                return (
-                  <div key={index} className="bg-white/60 p-6 rounded-xl border-2 border-black/10 shadow-lg backdrop-blur-md">
-                    {title && <h3 className="text-xl font-bold mb-3 text-black/80">{title}</h3>}
-                    <p className="text-gray-800 leading-relaxed">{description.trim()}</p>
-                  </div>
-                );
-              })}
-            </div>
-            <button onClick={() => window.location.href='/signup'} className="w-full mt-8 py-4 bg-[#FFD700] border-4 border-black font-bold text-xl shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none transition-all uppercase">
-              Try Now
-            </button>
-          </div>
-        </div>
-      )}
+      <AnimatePresence>
+        {isModalOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black bg-opacity-30 backdrop-blur-sm flex items-center justify-center z-50"
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0, y: 50 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.9, opacity: 0, y: 50 }}
+              transition={{ type: 'spring', damping: 20, stiffness: 300 }}
+              className="bg-gradient-to-br from-white/90 to-white/70 shadow-2xl w-full h-full sm:w-[80vw] sm:max-w-6xl sm:h-auto sm:max-h-[90vh] sm:rounded-2xl sm:border-4 sm:border-black/80 relative flex flex-col"
+            >
+              <button onClick={closeModal} className="absolute top-4 right-4 z-20 bg-white/50 hover:bg-white/80 border-2 border-black/10 rounded-full p-1 cursor-pointer transition-colors">
+                <X size={28} className="text-gray-800" />
+              </button>
+              
+              <header className="p-6 sm:p-8 flex-shrink-0">
+                <h2 className="text-4xl sm:text-5xl font-extrabold text-center text-transparent bg-clip-text bg-gradient-to-r from-purple-600 to-pink-600 mb-2 mt-8 sm:mt-0">Unlock Your Next Big Idea</h2>
+                <p className="text-center text-gray-600 text-lg sm:text-xl">Here's a glimpse of the market analysis. Create an account to unlock the full report.</p>
+              </header>
+
+              <main className="flex-grow overflow-y-auto px-6 sm:px-8 space-y-6">
+                {analysisResult.split('***').map((part, index) => (
+                  <UnlockedAnalysis 
+                    key={index}
+                    rawText={part}
+                    color={topicDetails[index % topicDetails.length].color}
+                    icon={topicDetails[index % topicDetails.length].icon}
+                  />
+                ))}
+                <LockedFeature />
+              </main>
+
+              <footer className="flex-shrink-0 p-6 sm:p-8 bg-white/60 backdrop-blur-sm border-t border-gray-200 mt-auto">
+                <button onClick={() => window.location.href='/signup'} className="w-full py-5 bg-gradient-to-r from-purple-600 to-pink-600 text-white font-bold text-xl rounded-lg shadow-lg hover:shadow-xl transform hover:-translate-y-1 transition-all uppercase tracking-wider">
+                  Unlock Full Analysis & 10x Your Ideas
+                </button>
+              </footer>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 };

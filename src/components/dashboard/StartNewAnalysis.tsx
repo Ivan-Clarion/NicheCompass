@@ -1,17 +1,19 @@
 import { Search, MapPin, Wand2 } from "lucide-react";
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import ConfirmationModal from "./ConfirmationModal";
 
 const StartNewAnalysis = () => {
   const [outputType, setOutputType] = useState('Traditional Business');
   const [targetNiche, setTargetNiche] = useState('');
   const [location, setLocation] = useState('');
   const [businessDescription, setBusinessDescription] = useState('');
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const navigate = useNavigate();
 
   const handleGenerateInsights = () => {
     if (!targetNiche || !location) {
-      alert('Please fill out both Target Niche and Location fields.');
+      setIsModalOpen(true);
       return;
     }
     navigate('/generating-report', {
@@ -95,6 +97,7 @@ const StartNewAnalysis = () => {
         <Wand2 className="w-5 h-5" />
         Generate Insights
       </button>
+      <ConfirmationModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
     </div>
   );
 };

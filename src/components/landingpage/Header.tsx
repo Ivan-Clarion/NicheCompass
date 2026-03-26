@@ -7,7 +7,7 @@ export const Header: React.FC = () => {
   const navigate = useNavigate();
 
   return (
-    <header className="flex items-center justify-between bg-[#FFFEF5] border-neutral-200 px-10 py-4 border-b max-sm:px-5">
+    <header className="sticky top-0 z-50 flex items-center justify-between bg-[#FFFEF5] border-neutral-200 px-10 py-4 border-b max-sm:px-5">
       <div 
         className="cursor-pointer flex items-center gap-2"
         onClick={() => navigate('/')}
