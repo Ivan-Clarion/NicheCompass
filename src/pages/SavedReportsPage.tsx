@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { collection, getDocs, orderBy, query, doc, deleteDoc } from 'firebase/firestore';
+import { collection, getDocs, orderBy, query, doc, deleteDoc, where } from 'firebase/firestore';
 import { db } from '../firebase';
+import { useAuth } from '../lib/useAuth';
 import { Link, useNavigate } from 'react-router-dom';
 import Navbar from '../components/dashboard/Navbar'; 
 import ConfirmationModal from '../components/dashboard/ConfirmationModal';
@@ -42,6 +43,7 @@ const SavedReportCard = ({ report, onDelete }) => {
 };
 
 const SavedReportsPage = () => {
+  const { user } = useAuth();
   const [reports, setReports] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -50,9 +52,11 @@ const SavedReportsPage = () => {
   const navigate = useNavigate();
 
   const fetchReports = async () => {
+    if (!user) return;
+
     try {
       const reportsCollection = collection(db, 'reports');
-      const q = query(reportsCollection, orderBy('createdAt', 'desc'));
+      const q = query(reportsCollection, where("userId", "==", user.uid), orderBy('createdAt', 'desc'));
       const reportSnapshot = await getDocs(q);
       const reportsList = reportSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       setReports(reportsList);
@@ -66,7 +70,7 @@ const SavedReportsPage = () => {
 
   useEffect(() => {
     fetchReports();
-  }, []);
+  }, [user]);
 
   const openConfirmationModal = (reportId: string) => {
     setReportToDelete(reportId);

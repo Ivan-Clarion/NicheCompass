@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { collection, query, orderBy, limit, onSnapshot, doc, deleteDoc } from 'firebase/firestore';
+import { collection, query, orderBy, limit, onSnapshot, doc, deleteDoc, where } from 'firebase/firestore';
 import { db } from '../../firebase';
+import { useAuth } from '../../lib/useAuth';
 import { ArrowRight, FileText, Trash2 } from "lucide-react";
 import ConfirmationModal from './ConfirmationModal';
 
@@ -62,6 +63,7 @@ const ReportCard = ({ report, color, onDelete }) => {
 }
 
 const RecentReports = () => {
+  const { user } = useAuth();
   const [reports, setReports] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -69,8 +71,10 @@ const RecentReports = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
+    if (!user) return;
+
     const reportsCollection = collection(db, 'reports');
-    const q = query(reportsCollection, orderBy('createdAt', 'desc'), limit(3));
+    const q = query(reportsCollection, where("userId", "==", user.uid), orderBy('createdAt', 'desc'), limit(3));
 
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
       const reportsData = [];
@@ -85,7 +89,7 @@ const RecentReports = () => {
     });
 
     return () => unsubscribe();
-  }, []);
+  }, [user]);
 
   const openConfirmationModal = (reportId: string) => {
     setReportToDelete(reportId);
