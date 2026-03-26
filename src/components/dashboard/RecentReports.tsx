@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { collection, query, orderBy, limit, onSnapshot, doc, deleteDoc, where } from 'firebase/firestore';
+import { collection, query, limit, onSnapshot, doc, deleteDoc, where } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { useAuth } from '../../lib/useAuth';
 import { ArrowRight, FileText, Trash2 } from "lucide-react";
@@ -74,14 +74,15 @@ const RecentReports = () => {
     if (!user) return;
 
     const reportsCollection = collection(db, 'reports');
-    const q = query(reportsCollection, where("userId", "==", user.uid), orderBy('createdAt', 'desc'), limit(3));
+    const q = query(reportsCollection, where("userId", "==", user.uid));
 
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
       const reportsData = [];
       querySnapshot.forEach((doc) => {
         reportsData.push({ id: doc.id, ...doc.data() });
       });
-      setReports(reportsData);
+      reportsData.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+      setReports(reportsData.slice(0,3));
       setLoading(false);
     }, (error) => {
       console.error("Error fetching recent reports: ", error);
