@@ -290,7 +290,7 @@ const ReportDetailsPage = () => {
                         <div className="bg-blue-100/60 border-2 border-blue-200/80 rounded-2xl p-5 shadow-md">
                             <ul className="space-y-3 text-blue-800">
                                 {report.recommendedActionPlan.map((item: {details: string}, index: number) => (
-                                    <li key_={index} className="flex items-start">
+                                    <li key={index} className="flex items-start">
                                         <div className="flex-shrink-0 w-6 h-6 rounded-full bg-blue-200 flex items-center justify-center mr-3">
                                             <Lightbulb className="w-4 h-4 text-blue-600"/>
                                         </div>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { collection, getDocs, query, doc, deleteDoc, where } from 'firebase/firestore';
+import { collection, query, doc, deleteDoc, where, onSnapshot } from 'firebase/firestore';
 import { db } from '../firebase';
 import { useAuth } from '../lib/useAuth';
 import { Link, useNavigate } from 'react-router-dom';
@@ -51,29 +51,28 @@ const SavedReportsPage = () => {
   const [reportToDelete, setReportToDelete] = useState<string | null>(null);
   const navigate = useNavigate();
 
-  const fetchReports = async () => {
+ useEffect(() => {
     if (!user) return;
 
-    try {
-      const reportsCollection = collection(db, 'reports');
-      const q = query(reportsCollection, where("userId", "==", user.uid));
-      const reportSnapshot = await getDocs(q);
-      const reportsList = reportSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    setLoading(true);
+    const reportsCollection = collection(db, 'reports');
+    const q = query(reportsCollection, where("userId", "==", user.uid));
+
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+      const reportsList = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       reportsList.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
       setReports(reportsList);
-    } catch (err) {
+      setLoading(false);
+    }, (err) => {
       setError('Failed to fetch reports.');
       console.error(err);
-    } finally {
       setLoading(false);
-    }
-  };
+    });
 
-  useEffect(() => {
-    if(user){
-      fetchReports();
-    }
+    // Cleanup listener on component unmount
+    return () => unsubscribe();
   }, [user]);
+
 
   const openConfirmationModal = (reportId: string) => {
     setReportToDelete(reportId);
@@ -89,7 +88,6 @@ const SavedReportsPage = () => {
     if (reportToDelete) {
       try {
         await deleteDoc(doc(db, 'reports', reportToDelete));
-        fetchReports(); // Re-fetch reports after deletion
       } catch (error) {
         console.error("Error deleting report: ", error);
       }

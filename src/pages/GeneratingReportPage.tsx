@@ -1,25 +1,29 @@
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useEffect, useState } from 'react';
-import { GoogleGenerativeAI } from '@google/generative-ai';
+import { useEffect, useState, useMemo } from 'react';
+import { model } from '../lib/gemini';
 import { doc, setDoc, serverTimestamp, collection } from 'firebase/firestore';
 import { db } from '../firebase';
+import { useAuth } from '../lib/useAuth';
 import { ArrowLeft, Lightbulb, Search, X } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
 
 const GeneratingReportPage = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [error, setError] = useState<string | null>(null);
   const { targetNiche, location: targetLocation, outputType, businessDescription } = location.state || {};
 
   const [progress, setProgress] = useState(0);
   const [step, setStep] = useState(0);
 
-  const loadingSteps = [
+  const loadingSteps = useMemo(() => [
     'Crawling local forums and social media...',
-    `Analyzing customer pain points in ${targetLocation}...`,
+    `Analyzing customer pain points in ${targetLocation || 'your area'}...`,
     'Identifying market gaps & opportunities...',
     'Compiling your final report...'
-  ];
+  ], [targetLocation]);
+
 
   useEffect(() => {
     if (!targetNiche || !targetLocation || !outputType) {
@@ -30,12 +34,6 @@ const GeneratingReportPage = () => {
     const generateReport = async () => {
       try {
         console.log('Starting report generation...');
-        const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
-        if (!apiKey) {
-          throw new Error('Gemini API key not found');
-        }
-        const genAI = new GoogleGenerativeAI(apiKey);
-        const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
 
         // Step 1: Generate simulated social media data
         setStep(0); // Crawling step
@@ -126,7 +124,7 @@ const GeneratingReportPage = () => {
         setStep(3); // Compiling report
         const newReportRef = doc(collection(db, "reports"));
         console.log('Saving data to Firestore...');
-        await setDoc(newReportRef, { ...data, createdAt: serverTimestamp(), targetNiche, targetLocation, outputType, businessDescription, id: newReportRef.id });
+        await setDoc(newReportRef, { ...data, userId: user.uid, createdAt: serverTimestamp(), targetNiche, targetLocation, outputType, businessDescription, id: newReportRef.id });
         console.log('Data saved to Firestore. Navigating to report page...');
 
         navigate(`/report/${newReportRef.id}`);
@@ -135,78 +133,147 @@ const GeneratingReportPage = () => {
         console.error('Error during report generation:', err);
       }
     };
+    
+    if (user) {
+        const timeout = setTimeout(generateReport, 1000); // Add a small delay
+        return () => clearTimeout(timeout);
+    }
 
-    generateReport();
+  }, [targetNiche, targetLocation, outputType, businessDescription, navigate, user, loadingSteps]);
 
-    // Simulate progress
-    const interval = setInterval(() => {
+  // separate effect for visual progress simulation
+  useEffect(() => {
+     const progressInterval = setInterval(() => {
       setProgress(prev => {
-        if (prev >= 100) {
-          clearInterval(interval);
-          return 100;
-        }
-        return prev + 5;
+          if (prev >= 95) { // Stop just before 100
+              clearInterval(progressInterval);
+              return 95;
+          }
+          return prev + 5;
       });
-    }, 800);
+    }, 400);
 
-    // This effect handles step changes based on AI progress, so manual step updates are for visual feedback
     const stepInterval = setInterval(() => {
-        setStep(prev => (prev < loadingSteps.length - 1 ? prev + 1 : prev));
-    }, 3000); // Adjust timing as needed
+      setStep(prev => (prev < loadingSteps.length - 1 ? prev + 1 : prev));
+    }, 3000);
 
     return () => {
-      clearInterval(interval);
+      clearInterval(progressInterval);
       clearInterval(stepInterval);
     };
-
-  }, [targetNiche, targetLocation, outputType, businessDescription, navigate]);
+  }, [loadingSteps.length]);
 
   const handleCancel = () => {
     navigate('/dashboard');
   };
 
   return (
-    <div className="flex flex-col items-center justify-between h-screen bg-gray-50 p-6">
-      <div className="w-full max-w-4xl mx-auto flex items-center justify-between">
-        <button onClick={handleCancel} className="p-2 rounded-full hover:bg-gray-100">
+    <motion.div 
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.5 }}
+      className="flex flex-col items-center justify-between h-screen bg-gray-50 p-6 font-sans"
+    >
+      <motion.div 
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.2, duration: 0.5 }}
+        className="w-full max-w-4xl mx-auto flex items-center justify-between"
+      >
+        <button onClick={handleCancel} className="p-2 rounded-full hover:bg-gray-200/50 transition-colors">
           <ArrowLeft className="w-6 h-6 text-gray-600" />
         </button>
-        <h1 className="text-xl font-bold">Generating Report</h1>
+        <h1 className="text-lg font-semibold text-gray-700">Generating Report</h1>
         <div className="w-8"></div>
-      </div>
+      </motion.div>
 
       <div className="flex flex-col items-center text-center px-6">
-        <div className="bg-pink-100/50 border border-pink-200/50 rounded-2xl p-8 md:p-12 shadow-lg max-w-md w-full">
-          <div className="bg-pink-500/20 rounded-full p-4 inline-block mb-6">
-            <Lightbulb className="w-8 h-8 text-pink-600" />
+        <motion.div 
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ delay: 0.4, duration: 0.5 }}
+          className="bg-white border border-gray-200/80 rounded-2xl p-8 md:p-12 shadow-xl max-w-md w-full"
+        >
+          <div className="bg-pink-100/50 rounded-full p-4 inline-block mb-6 shadow-inner">
+            <Lightbulb className="w-8 h-8 text-pink-500" />
           </div>
-          <h2 className="text-2xl font-bold mb-3">{loadingSteps[step]?.split(':')[0]}</h2>
-          <p className="text-gray-600 mb-6">{loadingSteps[step]?.split(': ')[1] || ''}</p>
-          <div className="w-full bg-gray-200 rounded-full h-2.5 mb-6">
-            <div className="bg-pink-500 h-2.5 rounded-full" style={{ width: `${progress}%` }}></div>
-          </div>
-          <div className="bg-white border border-gray-200/80 rounded-full p-2 flex items-center justify-center text-sm">
-            <Search className="w-4 h-4 text-gray-500 mr-2" />
-            <span>{step === 0 ? 'Crawling data...' : 'Analyzing insights...'}</span>
-          </div>
-        </div>
 
-        <div className="w-full max-w-md mt-8">
-          <div className="bg-gray-200 rounded-2xl w-full h-48 animate-pulse"></div>
-        </div>
+          <AnimatePresence mode="wait">
+            <motion.h2 
+              key={`step-title-${step}`}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              transition={{ duration: 0.4 }}
+              className="text-2xl font-bold mb-3 text-gray-800"
+            >
+              {loadingSteps[step]?.split(':')[0]}
+            </motion.h2>
+          </AnimatePresence>
+
+          <AnimatePresence mode="wait">
+             <motion.p
+                key={`step-desc-${step}`}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.4, delay: 0.1 }}
+                className="text-gray-500 mb-8"
+              >
+                {loadingSteps[step]?.split(': ')[1] || 'Please wait...'}
+            </motion.p>
+          </AnimatePresence>
+          
+          <div className="w-full bg-gray-200/70 rounded-full h-2.5 mb-6 overflow-hidden">
+            <motion.div 
+              className="bg-pink-500 h-2.5 rounded-full"
+              initial={{ width: 0 }}
+              animate={{ width: `${progress}%` }}
+              transition={{ duration: 0.5, ease: "easeInOut" }}
+            />
+          </div>
+          <div className="bg-gray-100 border border-gray-200/80 rounded-full p-2 flex items-center justify-center text-sm shadow-inner">
+            <Search className="w-4 h-4 text-gray-500 mr-2" />
+            <span className="text-gray-600">{step < 2 ? 'Crawling & Analyzing Data' : 'Compiling Insights'}</span>
+          </div>
+        </motion.div>
+
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.6, duration: 0.5 }}
+          className="w-full max-w-md mt-8"
+        >
+          <div className="bg-white border-gray-200/50 rounded-2xl w-full h-40 shadow-lg animate-pulse"></div>
+        </motion.div>
       </div>
 
-      <button onClick={handleCancel} className="bg-white border border-gray-300/80 rounded-full px-6 py-3 font-bold text-gray-700 hover:bg-gray-100/80 flex items-center gap-2">
+      <motion.button 
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.8, duration: 0.5 }}
+        onClick={handleCancel} 
+        className="bg-white border border-gray-300/80 rounded-full px-6 py-3 font-bold text-gray-700 hover:bg-gray-100/80 hover:shadow-lg transition-all flex items-center gap-2"
+      >
         <X className="w-5 h-5" />
         Cancel Generation
-      </button>
+      </motion.button>
 
+      <AnimatePresence>
       {error && 
-        <div className="absolute bottom-24 left-1/2 -translate-x-1/2 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg" role="alert">
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 10, scale: 0.9 }}
+          className="absolute bottom-24 left-1/2 -translate-x-1/2 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg shadow-lg"
+           role="alert"
+        >
             <p>{error}</p>
-        </div>
+        </motion.div>
       }
-    </div>
+      </AnimatePresence>
+    </motion.div>
   );
 };
 
