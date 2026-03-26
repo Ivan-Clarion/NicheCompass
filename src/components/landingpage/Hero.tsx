@@ -1,12 +1,31 @@
 import React, { useState } from 'react';
+import { model } from '../../lib/gemini';
+import { X } from 'lucide-react';
 
 export const Hero: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
+  const [analysisResult, setAnalysisResult] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const handleAnalyze = () => {
+  const handleAnalyze = async () => {
     if (searchQuery.trim()) {
-      console.log('Analyzing:', searchQuery);
-      // Here you would typically make an API call
+      setLoading(true);
+      setAnalysisResult('');
+      try {
+        const prompt = `Analyze the business or niche: "${searchQuery}". Provide a detailed analysis covering the following topics: Market Saturation, Potential for Innovation, and Key Challenges. For each topic, start with a title in Markdown bold (e.g., **Market Saturation**), followed by the analysis for that topic. Use '***' to separate each main topic.`;
+        const result = await model.generateContent(prompt);
+        const response = await result.response;
+        const text = response.text();
+        setAnalysisResult(text);
+        setIsModalOpen(true);
+      } catch (error) {
+        console.error("Error during AI generation:", error);
+        setAnalysisResult('An error occurred during the analysis.');
+        setIsModalOpen(true);
+      } finally {
+        setLoading(false);
+      }
     }
   };
 
@@ -14,6 +33,10 @@ export const Hero: React.FC = () => {
     if (e.key === 'Enter') {
       handleAnalyze();
     }
+  };
+
+  const closeModal = () => {
+    setIsModalOpen(false);
   };
 
   return (
@@ -54,9 +77,10 @@ export const Hero: React.FC = () => {
           />
           <button 
             onClick={handleAnalyze}
-            className="bg-[#FFD700] text-[#111111] text-sm font-bold rounded cursor-pointer flex items-center gap-2 px-6 py-3 border-2 border-[#111111] max-sm:text-xs max-sm:px-4 max-sm:py-2.5 hover:bg-[#FFE55C] transition-colors"
+            disabled={loading}
+            className="bg-[#FFD700] text-[#111111] text-sm font-bold rounded cursor-pointer flex items-center gap-2 px-6 py-3 border-2 border-[#111111] max-sm:text-xs max-sm:px-4 max-sm:py-2.5 hover:bg-[#FFE55C] transition-colors disabled:opacity-50"
           >
-            ANALYZE
+            {loading ? 'ANALYZING...' : 'ANALYZE'}
             <i className="ti ti-arrow-right text-base" />
           </button>
         </div>
@@ -84,6 +108,31 @@ export const Hero: React.FC = () => {
           Join 10,000+ indie hackers shipping profitable products.
         </p>
       </div>
+
+      {isModalOpen && (
+        <div className="fixed inset-0 bg-black bg-opacity-30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white/80 rounded-2xl shadow-lg max-w-4xl w-full p-8 border-4 border-black relative backdrop-filter backdrop-blur-lg">
+            <button onClick={closeModal} className="absolute top-6 right-6 text-black z-10"><X size={28} /></button>
+            <h2 className="text-4xl font-black mb-8 text-center">Analysis Results</h2>
+            <div className="max-h-[65vh] overflow-y-auto pr-4 space-y-6">
+              {analysisResult.split('***').map((part, index) => {
+                const titleMatch = part.match(/\*\*(.*?)\*\*/);
+                const title = titleMatch ? titleMatch[1] : null;
+                const description = title ? part.replace(`**${title}**`, '') : part;
+                return (
+                  <div key={index} className="bg-white/60 p-6 rounded-xl border-2 border-black/10 shadow-lg backdrop-blur-md">
+                    {title && <h3 className="text-xl font-bold mb-3 text-black/80">{title}</h3>}
+                    <p className="text-gray-800 leading-relaxed">{description.trim()}</p>
+                  </div>
+                );
+              })}
+            </div>
+            <button onClick={() => window.location.href='/signup'} className="w-full mt-8 py-4 bg-[#FFD700] border-4 border-black font-bold text-xl shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none transition-all uppercase">
+              Try Now
+            </button>
+          </div>
+        </div>
+      )}
     </section>
   );
 };

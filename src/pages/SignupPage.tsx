@@ -1,4 +1,4 @@
-import { ArrowRight, Eye } from "lucide-react";
+import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import Logo from "../assets/logo/Logo2.png";
 import { useState } from "react";
@@ -13,6 +13,7 @@ const SignupPage = () => {
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleSignup = async (e) => {
     e.preventDefault();
@@ -49,6 +50,10 @@ const SignupPage = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const togglePasswordVisibility = () => {
+    setShowPassword(!showPassword);
   };
 
   return (
@@ -124,15 +129,15 @@ const SignupPage = () => {
               <input
                 id="password"
                 name="password"
-                type="password"
+                type={showPassword ? "text" : "password"}
                 required
                 className="block w-full px-4 py-4 border-2 border-black rounded-none placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#2DFF9A] font-bold text-lg"
                 placeholder="CREATE A STRONG PASSWORD"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
-              <button type="button" className="absolute inset-y-0 right-0 flex items-center pr-4">
-                <Eye className="w-6 h-6 text-black" />
+              <button type="button" className="absolute inset-y-0 right-0 flex items-center pr-4" onClick={togglePasswordVisibility}>
+                {showPassword ? <EyeOff className="w-6 h-6 text-black" /> : <Eye className="w-6 h-6 text-black" />}
               </button>
             </div>
           </div>

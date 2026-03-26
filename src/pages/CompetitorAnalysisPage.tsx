@@ -1,12 +1,105 @@
-import { useLocation, useNavigate } from 'react-router-dom';
-import { ChevronLeft, Building, Zap, XCircle, Star, ArrowRight } from 'lucide-react';
-import { useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { ChevronLeft, ArrowRight, BrainCircuit } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { doc, getDoc, updateDoc } from 'firebase/firestore';
+import { db } from '../firebase';
+import { model } from '../lib/gemini';
+import { motion } from 'framer-motion';
 
 const CompetitorAnalysisPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { competitor, reportId } = location.state || {};
+  const { reportId } = useParams();
+  const { competitor } = location.state || {};
+
+  const [winningStrategy, setWinningStrategy] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [followUpPrompt, setFollowUpPrompt] = useState('');
+
+  useEffect(() => {
+    const generateWinningStrategy = async () => {
+      if (!reportId || !competitor) {
+        setError('Report ID or competitor data not found.');
+        setLoading(false);
+        return;
+      }
+
+      try {
+        setLoading(true);
+        const reportRef = doc(db, 'reports', reportId);
+        const reportSnap = await getDoc(reportRef);
+
+        if (!reportSnap.exists()) {
+          throw new Error('Report not found');
+        }
+        const reportData = reportSnap.data();
+        const businessName = reportData.businessIdea?.name || 'Your Startup';
+        const niche = reportData.targetNiche;
+
+        // Check if winning strategy for this competitor already exists
+        if (reportData.winningStrategies && reportData.winningStrategies[competitor.name]) {
+          setWinningStrategy(reportData.winningStrategies[competitor.name]);
+        } else {
+          const prompt = `
+            You are a business strategist.
+            Generate a "Winning Strategy" table to outperform a specific competitor.
+
+            The new business is called "${businessName}" in the "${niche}" niche.
+            The competitor is "${competitor.name}".
+
+            The output must be a single valid JSON object with a single key: "winningStrategy".
+            - "winningStrategy": An array of objects, where each object represents a strategic aspect.
+              - Each object should have the keys: "strategy", "${businessName}", and "${competitor.name}".
+              - The "strategy" should be a string (e.g., 'Target Audience', 'Unique Selling Proposition').
+              - The values for the business and the competitor should be short, descriptive strings that compare their approaches.
+              - Include at least 5-7 relevant strategic aspects.
+
+            Here is the structure I expect:
+            {
+              "winningStrategy": [
+                { "strategy": "Example Strategy", "${businessName}": "Your Approach", "${competitor.name}": "Their Approach" },
+                ...
+              ]
+            }
+          `;
+
+          const result = await model.generateContent(prompt);
+          const response = await result.response;
+          let text = response.text();
+          text = text.replace(/^```json\n/, '').replace(/\n```$/, '');
+          const jsonStartIndex = text.indexOf('{');
+          const jsonEndIndex = text.lastIndexOf('}');
+
+          if (jsonStartIndex === -1 || jsonEndIndex === -1) {
+            throw new Error('Could not find a valid JSON object in the AI response.');
+          }
+          text = text.substring(jsonStartIndex, jsonEndIndex + 1);
+
+          const aiResult = JSON.parse(text);
+          const newWinningStrategy = aiResult.winningStrategy || [];
+
+          // Save the new winning strategy to the report in Firestore
+          await updateDoc(reportRef, {
+            [`winningStrategies.${competitor.name}`]: newWinningStrategy
+          });
+
+          setWinningStrategy(newWinningStrategy);
+        }
+
+      } catch (err) {
+        console.error("Error during AI generation:", err);
+        setError(err instanceof Error ? err.message : 'An unexpected error occurred.');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    generateWinningStrategy();
+  }, [reportId, competitor]);
+
+  const businessName = "Your Startup";
+  const competitorName = competitor?.name || 'Competitor';
 
   return (
     <div className="bg-gray-50 min-h-screen font-sans">
@@ -21,65 +114,38 @@ const CompetitorAnalysisPage = () => {
       </header>
 
       <main className="p-8 space-y-6">
-        {competitor && (
-          <>
-            {/* Business Model Card */}
-            <div className="bg-yellow-100 border-l-4 border-yellow-400 rounded-r-lg p-6 shadow-md">
-              <div className="flex items-center mb-2">
-                <div className="bg-yellow-200 p-2 rounded-full mr-4">
-                  <Building size={24} className="text-yellow-600" />
-                </div>
-                <h3 className="font-bold text-lg text-yellow-800">Business Model</h3>
-              </div>
-              <p className="text-gray-700 ml-12">
-                {competitor.businessModel}
-              </p>
-            </div>
+        {loading && (
+          <div className="flex flex-col items-center justify-center h-64">
+              <BrainCircuit size={48} className="text-pink-500 animate-pulse" />
+              <p className="mt-4 text-lg text-gray-700">AI is generating your winning strategy...</p>
+              <p className="text-sm text-gray-500">This might take a moment.</p>
+          </div>
+        )}
+        {error && <div className="flex items-center justify-center h-64 bg-red-50 text-red-500">Error: {error}</div>}
+        {!loading && !error && (
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.6 }} className="bg-white rounded-2xl shadow-lg p-6 max-w-5xl mx-auto overflow-x-auto">
+               <div className="grid grid-cols-3 gap-4 text-center min-w-[700px]">
+                    <div className="text-left font-semibold text-gray-500 text-sm uppercase p-4">Strategy</div>
+                    <div className="bg-pink-50 rounded-xl p-4">
+                        <p className="text-xs font-bold text-pink-500">YOUR STARTUP</p>
+                        <p className="font-bold text-gray-800">{businessName.toUpperCase()}</p>
+                    </div>
+                    <div className="p-4"><p className="font-bold text-gray-800">{competitorName.toUpperCase()}</p></div>
 
-            {/* Core Strength Card */}
-            <div className="bg-green-100 border-l-4 border-green-400 rounded-r-lg p-6 shadow-md">
-              <div className="flex items-center mb-2">
-                <div className="bg-green-200 p-2 rounded-full mr-4">
-                  <Zap size={24} className="text-green-600" />
+                    {winningStrategy.map((row, index) => (
+                        <motion.div key={index} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: index * 0.1 }} className="contents">
+                            <div className="text-left font-semibold text-gray-700 p-4 flex items-center border-t border-gray-100">{row.strategy}</div>
+                            <div className="bg-pink-50 rounded-xl p-4 flex items-center justify-center text-gray-800 font-semibold border-t border-transparent">{row[businessName]}</div>
+                            <div className="p-4 flex items-center justify-center text-gray-600 border-t border-gray-100">{row[competitorName]}</div>
+                        </motion.div>
+                    ))}
                 </div>
-                <h3 className="font-bold text-lg text-green-800">Core Strength</h3>
-              </div>
-              <p className="text-gray-700 ml-12">
-                {competitor.coreStrength}
-              </p>
-            </div>
-
-            {/* Gap/Weakness Card */}
-            <div className="bg-pink-100 border-l-4 border-pink-400 rounded-r-lg p-6 shadow-md">
-              <div className="flex items-center mb-2">
-                <div className="bg-pink-200 p-2 rounded-full mr-4">
-                  <XCircle size={24} className="text-pink-600" />
-                </div>
-                <h3 className="font-bold text-lg text-pink-800">Gap/Weakness</h3>
-              </div>
-              <p className="text-gray-700 ml-12">
-                {competitor.weakness}
-              </p>
-            </div>
-
-            {/* Market Positioning Card */}
-            <div className="bg-blue-100 border-l-4 border-blue-400 rounded-r-lg p-6 shadow-md">
-              <div className="flex items-center mb-2">
-                <div className="bg-blue-200 p-2 rounded-full mr-4">
-                  <Star size={24} className="text-blue-600" />
-                </div>
-                <h3 className="font-bold text-lg text-blue-800">Market Positioning</h3>
-              </div>
-              <p className="text-gray-700 ml-12">
-                {competitor.marketPositioning}
-              </p>
-            </div>
-          </>
+            </motion.div>
         )}
 
         <div className="pt-4">
-          <button 
-            onClick={() => navigate('/competitor-comparison')} 
+          <button
+            onClick={() => navigate(`/report/${reportId}/comparison`)}
             className="w-full bg-pink-500 text-white font-bold py-3 px-4 rounded-xl flex items-center justify-center hover:bg-pink-600 transition-colors shadow-lg"
           >
             Compare with my Idea
