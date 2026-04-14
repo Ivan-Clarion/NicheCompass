@@ -1,0 +1,30 @@
+SYSTEM OVERVIEW: NicheCompass
+
+1. Purpose:
+NicheCompass is an AI-powered platform designed to help entrepreneurs and indie hackers identify profitable market niches. It analyzes social media conversations to find problems people are willing to pay to solve, thus uncovering potential business opportunities.
+
+2. Main Feature Flow: Niche Discovery and Analysis
+
+- User Input: The user starts by providing a "Target Niche" (e.g., "digital artists," "pet owners") and an optional "Location."
+
+- AI-Powered Analysis: NicheCompass's core AI engine analyzes data from various social platforms related to the target niche. It identifies common pain points, desires, and trends within that community.
+
+- Report Generation: The platform generates a "Niche Report" which includes:
+
+- Competitor Analysis: Identifies existing businesses or products serving the niche.
+- Similar Businesses: Suggests other related business ideas or models.
+- Pain Points: Lists the most common problems and frustrations expressed by people in that niche.
+- Market Trends: Highlights emerging trends and opportunities.
+
+- User Dashboard: The user can view and manage their generated reports, save them for future reference, and explore the details of each report.
+
+- Actionable Insights: The ultimate goal is to provide the user with actionable insights they can use to develop a new product or service, or to refine an existing one.
+
+3. Data Collection:
+
+NicheCompass collects the following data:
+
+- Personal Data: User's name, email, and demographic information (provided during registration).
+- Derivative Data: IP address, browser type, operating system, and access times (collected automatically).
+
+This information is used to improve the service and provide a personalized experience.
